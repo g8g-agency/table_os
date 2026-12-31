@@ -132,7 +132,8 @@ export async function createSession(payload: {
   tenant_id: string;
   branch_id: string;
   table_id: string;
-  qr_code_id: string;
+  table_session_id?: string | null;
+  qr_code_id?: string | null;
   nonce_id: string;
   session_token: string;
   device_fingerprint?: string | null;
@@ -140,27 +141,39 @@ export async function createSession(payload: {
   user_agent?: string | null;
   expires_at: string;
 }): Promise<QrSession> {
-  const { data, error } = await supabaseAdmin
+  const row = {
+    tenant_id: payload.tenant_id,
+    branch_id: payload.branch_id,
+    table_id: payload.table_id,
+    table_session_id: payload.table_session_id ?? null,
+    qr_code_id: payload.qr_code_id ?? null,
+    session_token: payload.session_token,
+    is_active: true,
+    started_at: new Date().toISOString(),
+    last_activity_at: new Date().toISOString(),
+    session_data: {
+      expires_at: payload.expires_at,
+      nonce_id: payload.nonce_id,
+      device_fingerprints: payload.device_fingerprint ? [payload.device_fingerprint] : [],
+      client_ip: payload.client_ip ?? null,
+      user_agent: payload.user_agent ?? null,
+    },
+  };
+
+  let { data, error } = await supabaseAdmin
     .from('guest_sessions')
-    .insert({
-      tenant_id: payload.tenant_id,
-      branch_id: payload.branch_id,
-      table_id: payload.table_id,
-      qr_code_id: payload.qr_code_id,
-      session_token: payload.session_token,
-      is_active: true,
-      started_at: new Date().toISOString(),
-      last_activity_at: new Date().toISOString(),
-      session_data: {
-        expires_at: payload.expires_at,
-        nonce_id: payload.nonce_id,
-        device_fingerprints: payload.device_fingerprint ? [payload.device_fingerprint] : [],
-        client_ip: payload.client_ip ?? null,
-        user_agent: payload.user_agent ?? null,
-      }
-    })
+    .insert(row)
     .select()
     .single();
+
+  // Retry without qr_code_id when legacy qr_codes.id is not in table_qr_tokens
+  if (error?.code === '23503' && row.qr_code_id) {
+    ({ data, error } = await supabaseAdmin
+      .from('guest_sessions')
+      .insert({ ...row, qr_code_id: null })
+      .select()
+      .single());
+  }
 
   if (error) throw new AppError('Failed to create QR session', 500, ErrorCode.INTERNAL_SERVER_ERROR, true, { error });
   return data as QrSession;

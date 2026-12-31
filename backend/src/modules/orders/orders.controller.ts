@@ -8,6 +8,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { AppError } from '../../shared/errors/AppError';
 import { ErrorCode } from '../../shared/errors/error-codes';
+import { resolveTenantId } from '../../middleware/tenant.middleware';
 import * as ordersService from './orders.service';
 import type { OrderStatus } from './orders.repository';
 import { supabaseAdmin } from '../../config/supabase';
@@ -47,12 +48,25 @@ const transitionStatusSchema = z.object({
   cancellationReason: z.string().max(500).optional(),
 });
 
+const isoDateOpt = z
+  .string()
+  .refine((val) => !Number.isNaN(Date.parse(val)), 'Invalid ISO date')
+  .optional();
+
 const listOrdersQuerySchema = z.object({
   branchId: z.string().uuid(),
   status: z.enum([
     'pending', 'accepted', 'preparing', 'ready',
     'delivered', 'completed', 'cancelled', 'sync_conflict',
   ]).optional(),
+  active: z.preprocess((val) => val === 'true' || val === true, z.boolean()).optional(),
+  activeOnly: z.preprocess((val) => val === 'true' || val === true, z.boolean()).optional(),
+  tableId: z.string().uuid().optional(),
+  days: z.coerce.number().int().min(1).max(3650).optional(),
+  from: isoDateOpt,
+  to: isoDateOpt,
+  all: z.preprocess((val) => val === 'true' || val === true, z.boolean()).optional(),
+  limit: z.coerce.number().int().min(1).max(500).optional(),
 });
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -79,8 +93,7 @@ export async function checkoutCart(req: any, res: Response, next: any): Promise<
 
     const { cartId, tableId, orderNotes, customerName, customerId } = parsed.data;
 
-    // Determine context tenant_id, qr session
-    const tenantId = ctx.tenant_id || req.headers['x-tenant-id'] || req.qrSession?.tenantId;
+    const tenantId = resolveTenantId(req) || ctx.tenant_id;
     if (!tenantId) {
       throw new AppError('Missing tenant identification header or session context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -126,8 +139,7 @@ export async function createDirectOrder(req: any, res: Response, next: any): Pro
 
     const { tableId, items, orderNotes, customerName, customerId } = parsed.data;
 
-    // Determine context tenant_id, qr session
-    const tenantId = ctx.tenant_id || req.headers['x-tenant-id'] || req.qrSession?.tenantId;
+    const tenantId = resolveTenantId(req) || ctx.tenant_id;
     if (!tenantId) {
       throw new AppError('Missing tenant identification header or session context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -173,8 +185,14 @@ export async function createDirectOrder(req: any, res: Response, next: any): Pro
 export async function getOrderDetails(req: any, res: Response, next: any): Promise<void> {
   try {
     const { id } = req.params;
-    const tenantId = (req.headers['x-tenant-id'] as string) || req.qrSession?.tenant_id || req.qrSession?.tenantId || req.context?.tenantId || req.context?.tenant_id || '';
+    const tenantId = resolveTenantId(req) || '';
     const order = await ordersService.getOrder(tenantId, id);
+    if (req.qrSession && !req.context) {
+      const qrTableId = req.qrSession.table_id || req.qrSession.tableId;
+      if (qrTableId && order?.table_id && order.table_id !== qrTableId) {
+        throw new AppError('Forbidden', 403, ErrorCode.FORBIDDEN);
+      }
+    }
     res.status(200).json({ status: 'success', data: { order } });
   } catch (err) {
     next(err);
@@ -205,7 +223,7 @@ export async function transitionStatus(req: any, res: Response, next: any): Prom
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenantId;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant identification context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -249,13 +267,13 @@ export async function getAvailableStaff(req: any, res: Response, next: any): Pro
     if (staffIds.length > 0) {
       const { data: orderData } = await supabaseAdmin
         .from('orders')
-        .select('tables!inner(assigned_waiter_id)')
+        .select('tables!inner(assigned_staff_id)')
         .eq('tenant_id', tenantId)
         .eq('branch_id', branchId)
         .in('status', ['pending', 'accepted', 'preparing']);
 
       (orderData ?? []).forEach((o: any) => {
-        const wId = o.tables?.assigned_waiter_id;
+        const wId = o.tables?.assigned_staff_id;
         if (wId) orderCounts[wId] = (orderCounts[wId] ?? 0) + 1;
       });
     }
@@ -281,13 +299,26 @@ export async function listBranchOrders(req: any, res: Response, next: any): Prom
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenantId;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant identification context.', 400, ErrorCode.BAD_REQUEST);
     }
 
-    const { branchId, status } = parsed.data;
-    const orders = await ordersService.listBranchOrders(tenantId, branchId, { status: status as OrderStatus });
+    const { branchId, status, active, activeOnly, tableId, days, from, to, all, limit } = parsed.data;
+    if (from && to && Date.parse(from) > Date.parse(to)) {
+      throw new AppError('from date must be before to date', 400, ErrorCode.VALIDATION_ERROR);
+    }
+
+    const orders = await ordersService.listBranchOrders(tenantId, branchId, {
+      status: status as OrderStatus,
+      activeOnly: active || activeOnly,
+      tableId,
+      days,
+      from,
+      to,
+      all,
+      limit,
+    });
     res.status(200).json({ status: 'success', data: { orders } });
   } catch (err) {
     next(err);

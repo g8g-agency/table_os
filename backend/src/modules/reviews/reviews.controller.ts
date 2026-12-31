@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AppError } from '../../shared/errors/AppError';
 import { ErrorCode } from '../../shared/errors/error-codes';
 import * as reviewsService from './reviews.service';
+import { resolveTenantId } from '../../middleware/tenant.middleware';
 
 const CreateReviewSchema = z.object({
   orderId: z.string().uuid(),
@@ -14,7 +15,7 @@ const CreateReviewSchema = z.object({
 
 export async function submitReview(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const tenantId = req.headers['x-tenant-id'] as string || req.qrSession?.tenantId;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Tenant context missing', 400, ErrorCode.BAD_REQUEST);
     }
@@ -49,7 +50,7 @@ export async function submitReview(req: Request, res: Response, next: NextFuncti
 
 export async function skipReview(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const tenantId = req.headers['x-tenant-id'] as string || req.qrSession?.tenantId;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) throw new AppError('Tenant context missing', 400, ErrorCode.BAD_REQUEST);
 
     const sessionToken = req.headers['x-qr-session-token'] as string;

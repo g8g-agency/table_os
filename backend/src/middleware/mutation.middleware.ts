@@ -8,6 +8,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { AppError } from '../shared/errors/AppError';
 import { ErrorCode } from '../shared/errors/error-codes';
+import { resolveTenantId } from './tenant.middleware';
 import crypto from 'crypto';
 
 export const MutationEnvelopeSchema = z.object({
@@ -62,8 +63,8 @@ export function requireMutationEnvelope() {
 
       const envelope = parsed.data;
 
-      // 1. Governance checks
-      const contextTenantId = req.headers['x-tenant-id'] as string || req.qrSession?.tenantId || req.context?.tenantId;
+      // 1. Governance checks — derive tenant strictly from verified context (header only for SUPER_ADMIN)
+      const contextTenantId = resolveTenantId(req);
       
       const debugLogContext = (reason: string) => {
         console.error(`[403 DEBUG] Validation Failed: ${reason}`);
@@ -88,7 +89,7 @@ export function requireMutationEnvelope() {
       }
 
       // Hash the payload for audit logs
-      const payloadHash = crypto.createHash('sha256').update(JSON.stringify(envelope.payload)).digest('hex');
+      const payloadHash = crypto.createHash('sha256').update(JSON.stringify(envelope.payload ?? {})).digest('hex');
 
       // 2. Attach context for downstream idempotency and controllers
       const branchId = envelope.branch_id || req.qrSession?.branchId || (req as any).user?.branch_id;

@@ -1,12 +1,12 @@
 import { Router } from 'express';
-import { authenticate } from '../../middleware/auth.middleware';
+import { authenticate, requireTenantAccess } from '../../middleware/auth.middleware';
 import { requirePermissions } from '../../middleware/rbac.middleware';
 import * as pricingController from './controllers/pricing.controller';
 
-const router: Router = Router();
+const router: Router = Router({ mergeParams: true });
 
 // Secure all pricing routes
-router.use(authenticate);
+router.use(authenticate, requireTenantAccess('tenantId'));
 
 // Price Resolution (Public to internal services or roles needing pricing lookup)
 // We might want to restrict this to branch_staff or pos systems

@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import { Router } from 'express';
 import { authenticate } from '../../middleware/auth.middleware';
 import { requireMutationEnvelope } from '../../middleware/mutation.middleware';
+import { resolveTenantId } from '../../middleware/tenant.middleware';
 import { AppError } from '../../shared/errors/AppError';
 import { ErrorCode } from '../../shared/errors/error-codes';
 import * as kitchenService from './kitchen.service';
@@ -35,7 +36,7 @@ router.post('/', authenticate, requireMutationEnvelope(), requestIdempotency(), 
   
   const ctx = req.mutationContext!;
   try {
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenantId;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }

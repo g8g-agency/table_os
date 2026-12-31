@@ -81,7 +81,13 @@ async function startServer() {
 
   // ── WebSocket Upgrade Hook ──────────────────────────────────────────────────────────
   server.on('upgrade', (request, socket, head) => {
-    const pathname = new URL(request.url!, `http://${request.headers.host}`).pathname;
+    let pathname = '';
+    try {
+      pathname = new URL(request.url || '/', `http://${request.headers.host || 'localhost'}`).pathname;
+    } catch {
+      socket.destroy();
+      return;
+    }
 
     if (pathname === '/api/v1/realtime') {
       void WebSocketManager.getInstance().handleUpgrade(request, socket, head);

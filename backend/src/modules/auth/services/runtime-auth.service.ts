@@ -67,23 +67,32 @@ export class RuntimeAuthService {
     const permissionsSet = await resolvePermissions(validation.user_id, effectiveTenantId ?? null);
     const permissions = Array.from(permissionsSet);
 
-    // 3. Branch access governance
-    if (
-      role !== ROLES.SUPER_ADMIN &&
-      role !== ROLES.RESTAURANT_ADMIN &&
-      role !== ROLES.MANAGER
-    ) {
-      // Must explicitly have branch access
-      const branchIds = validation.branch_ids ?? [];
-      if (!branchIds.includes(branchId)) {
-        logger.warn({ userId: validation.user_id, branchId }, 'Denied runtime exchange: Branch access forbidden');
+    // 3. Branch access governance (always verify branch belongs to caller's tenant for non-SUPER_ADMIN)
+    if (role !== ROLES.SUPER_ADMIN) {
+      if (branchId === '00000000-0000-0000-0000-000000000000') {
+        throw new ForbiddenError('Cross-branch administrative context restricted to SUPERADMIN');
+      }
+
+      const { data: branchRow, error: branchErr } = await supabaseAdmin
+        .from('branches')
+        .select('id, tenant_id')
+        .eq('id', branchId)
+        .eq('tenant_id', effectiveTenantId || '')
+        .maybeSingle();
+
+      if (branchErr || !branchRow) {
+        logger.warn({ userId: validation.user_id, branchId, tenantId: effectiveTenantId }, 'Denied runtime exchange: Branch not in tenant');
         throw new ForbiddenError('You do not have access to this branch runtime');
       }
-    }
 
-    // Handle SUPERADMIN cross-branch access semantics
-    if (branchId === '00000000-0000-0000-0000-000000000000' && role !== ROLES.SUPER_ADMIN) {
-        throw new ForbiddenError('Cross-branch administrative context restricted to SUPERADMIN');
+      if (role !== ROLES.RESTAURANT_ADMIN && role !== ROLES.MANAGER) {
+        // Non-admin/manager roles must explicitly have branch access
+        const branchIds = validation.branch_ids ?? [];
+        if (!branchIds.includes(branchId)) {
+          logger.warn({ userId: validation.user_id, branchId }, 'Denied runtime exchange: Branch access forbidden');
+          throw new ForbiddenError('You do not have access to this branch runtime');
+        }
+      }
     }
 
     // 4. Construct Runtime JWT payload
@@ -114,6 +123,7 @@ export class RuntimeAuthService {
   static verifyRuntimeSession(token: string): RuntimeJwtPayload {
     try {
       const decoded = jwt.verify(token, env.RUNTIME_JWT_SECRET, {
+        algorithms: ['HS256'],
         issuer: 'tableos-runtime',
         audience: 'tableos-edge-services',
       }) as RuntimeJwtPayload;

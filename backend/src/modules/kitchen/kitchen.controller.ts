@@ -8,6 +8,7 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import { AppError } from '../../shared/errors/AppError';
 import { ErrorCode } from '../../shared/errors/error-codes';
+import { resolveTenantId } from '../../middleware/tenant.middleware';
 import * as kitchenService from './kitchen.service';
 import type { KitchenOrderStatus } from './kitchen.repository';
 
@@ -40,7 +41,7 @@ export async function routeToKitchen(req: any, res: Response, next: any): Promis
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -64,7 +65,7 @@ export async function transitionTicketStatus(req: any, res: Response, next: any)
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -89,7 +90,7 @@ export async function transitionTicketStatus(req: any, res: Response, next: any)
 export async function getTicketDetails(req: any, res: Response, next: any): Promise<void> {
   try {
     const { id } = req.params;
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -112,7 +113,7 @@ export async function listKitchenQueue(req: any, res: Response, next: any): Prom
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -150,7 +151,7 @@ export async function transitionKdsItemStatus(req: any, res: Response, next: any
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -185,7 +186,7 @@ export async function getFloorState(req: any, res: Response, next: any): Promise
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -212,7 +213,7 @@ export async function getWaiterDashboard(req: any, res: Response, next: any): Pr
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -232,7 +233,7 @@ export async function getCustomerTracking(req: any, res: Response, next: any): P
   try {
     const { orderId } = req.params;
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -260,7 +261,7 @@ export async function reconcileRealtimeState(req: any, res: Response, next: any)
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -291,7 +292,7 @@ export async function evaluateQueueSLA(req: any, res: Response, next: any): Prom
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -318,7 +319,7 @@ export async function getOperationalMetrics(req: any, res: Response, next: any):
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
