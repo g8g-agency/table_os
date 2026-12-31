@@ -229,20 +229,10 @@ export async function updateKitchenOrderStatus(
     .select()
     .single();
 
-  if (error && error.code === 'PGRST116') {
-    // Fallback without version_num check to recover from version drift / null version_num
-    const fallback = await supabaseAdmin
-      .from('kitchen_orders')
-      .update(updates)
-      .eq('tenant_id', tenantId)
-      .eq('id', id)
-      .select()
-      .single();
-    data = fallback.data;
-    error = fallback.error;
-  }
-
   if (error) {
+    if (error.code === 'PGRST116') {
+      throw new AppError('Kitchen order version conflict; please refresh and retry.', 409, ErrorCode.CONFLICT);
+    }
     throw new AppError(`Failed to update kitchen order status: ${error.message}`, 500, ErrorCode.INTERNAL_SERVER_ERROR);
   }
   return data as KitchenOrder;

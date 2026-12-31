@@ -42,10 +42,7 @@ export default function ReviewModal({ isOpen, onClose, orderId, tenantId, branch
       }, 2000)
     } catch (err) {
       console.error('Failed to submit review:', err)
-      // fallback in case of missing table during dev
-      localStorage.setItem(`reviewed_${orderId}`, 'true')
-      setSubmitted(true)
-      setTimeout(() => onClose(), 2000)
+      alert('Could not submit your review. Please try again.')
     } finally {
       setSubmitting(false)
     }

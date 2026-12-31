@@ -77,8 +77,7 @@ export class MutationGateway {
 
     const qrToken = (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('qr_session_token') : null) || localQrContext?.guest_session_id || null;
 
-    // Use location.hostname for local network testing to work seamlessly
-    const API_BASE_URL = (import.meta as any).env?.VITE_API_URL || (typeof window !== 'undefined' ? `http://${window.location.hostname}:3001` : 'http://localhost:3001');
+    const API_BASE_URL = resolveApiBaseUrl();
     this.apiBaseUrl = API_BASE_URL;
 
     // Get tenant and branch from runtime auth store, identity store fallback, or QR session context

@@ -34,7 +34,7 @@ const STAFF_APP_ALLOWED_ROLES = new Set([
 export class StaffAuthService {
   static async loginStaff(request: StaffLoginRequest): Promise<{ runtime_token: string }> {
     const { tenantId, branchId, employeeId, pin } = request;
-    console.log('[StaffAuthService] loginStaff request:', { tenantId, branchId, employeeId, pin });
+    console.log('[StaffAuthService] loginStaff request:', { tenantId, branchId, employeeId });
 
     // 1. Find staff by employee_id (or id as fallback), and tenant_id
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(employeeId);
@@ -71,7 +71,7 @@ export class StaffAuthService {
       incomingPinBuffer.length !== dbPinBuffer.length ||
       !crypto.timingSafeEqual(incomingPinBuffer, dbPinBuffer)
     ) {
-      console.log(`[StaffAuthService] Invalid PIN for staff ${staff.id}. Expected: ${staff.pin}, Received: ${pin}`);
+      console.log(`[StaffAuthService] Invalid PIN for staff ${staff.id}`);
       throw new AuthenticationError('Invalid PIN');
     }
 

@@ -1,5 +1,5 @@
-import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { supabaseAdmin as supabase } from '@/lib/supabase-admin'
 
 export async function POST(req: Request) {
   try {
@@ -9,11 +9,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'User ID is required' }, { status: 400 })
     }
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
-    // Use Service Role Key to bypass RLS and avoid infinite recursion issues
-    const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
     const { data: profile, error } = await supabase
       .from('profiles')

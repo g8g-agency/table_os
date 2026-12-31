@@ -33,7 +33,14 @@ export async function updateStaffProfile(req: Request, res: Response, next: Next
 
     const { staff_id, first_name, last_name, mobile_number, gender, date_of_birth, address, emergency_contact_name, emergency_contact_number, profile_setup_step, profile_completed } = req.body;
     
-    // The device uses an admin's runtime token, so we need the staff_id from the request body
+    // Device onboarding may pass staff_id using an admin/manager runtime token;
+    // lower-privilege roles can only update their own profile.
+    const role = String(req.context?.role || '').toUpperCase();
+    const canEditOthers = role === 'SUPER_ADMIN' || role === 'RESTAURANT_ADMIN' || role === 'MANAGER';
+    if (staff_id && staff_id !== userId && !canEditOthers) {
+      res.status(403).json(ResponseFormatter.error(ErrorCode.FORBIDDEN, 'Cannot modify another staff member profile'));
+      return;
+    }
     const targetUserId = staff_id || userId;
 
     const updates: any = {};

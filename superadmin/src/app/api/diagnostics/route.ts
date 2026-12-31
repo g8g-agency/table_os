@@ -1,12 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-
-// Initialize Supabase admin client with fallback to the verified canonical project service role key
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://mdwryhxnruprtuqonbwy.supabase.co'
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1kd3J5aHhucnVwcnR1cW9uYnd5Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NDk3NTUxMSwiZXhwIjoyMDkwNTUxNTExfQ.QLZjL2rNRkFquD8NLH_2wjy0NI06QkE10FLOQRduFx8'
-
-const supabase = createClient(supabaseUrl, supabaseServiceKey)
+import { supabaseAdmin as supabase } from '@/lib/supabase-admin'
 
 // Canonical credentials context
 const SYSTEM_TENANT_ID = '11111111-1111-1111-1111-111111111111'
@@ -347,7 +340,7 @@ export async function GET() {
 
   // Dual-Path Database Querying Engine
   try {
-    if (supabaseUrl && supabaseServiceKey) {
+    if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
       // Counts for stats
       const { count: tenantCount } = await supabase.from('tenants').select('id', { count: 'exact', head: true })
       const { count: orderCount } = await supabase.from('orders').select('id', { count: 'exact', head: true })

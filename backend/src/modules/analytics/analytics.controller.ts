@@ -4,10 +4,11 @@ import { getDailyAnalytics, getAnalyticsAnalysis } from './analytics.repository'
 import { z } from 'zod';
 import { AppError } from '../../shared/errors/AppError';
 import { ErrorCode } from '../../shared/errors/error-codes';
+import { resolveTenantId } from '../../middleware/tenant.middleware';
 
 export async function getDailySummary(req: any, res: Response, next: NextFunction) {
   try {
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       res.status(400).json({ success: false, error: { message: 'Missing tenant context.' } });
       return;
@@ -34,7 +35,7 @@ export async function getDailySummary(req: any, res: Response, next: NextFunctio
 
 export async function getAnalysis(req: any, res: Response, next: NextFunction) {
   try {
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       res.status(400).json({ success: false, error: { message: 'Missing tenant context.' } });
       return;

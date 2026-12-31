@@ -29,13 +29,12 @@ export async function requireQrSession(req: Request, _res: Response, next: NextF
     const rawHeader = req.headers['x-qr-session-token'];
     const rawQuery = req.query.session_token;
     
-    logger.info({
+    logger.debug({
       path: req.path,
       method: req.method,
-      rawHeader,
-      rawQuery,
-      allHeaders: req.headers
-    }, '--- RUNTIME DEBUG: requireQrSession called ---');
+      hasHeader: Boolean(rawHeader),
+      hasQuery: Boolean(rawQuery),
+    }, 'requireQrSession called');
 
     const token = (rawHeader as string | undefined) ?? (rawQuery as string | undefined);
 

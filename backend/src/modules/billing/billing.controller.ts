@@ -67,6 +67,7 @@ const getReconciliationSchema = z.object({
 });
 
 // --- Controller Endpoints ---
+import { resolveTenantId, resolveBranchId } from '../../middleware/tenant.middleware';
 
 /**
  * Exposes active unpaid bills for a table.
@@ -78,8 +79,8 @@ export async function getTableProjection(req: any, res: Response, next: any): Pr
       throw new AppError('Invalid table UUID format.', 400, ErrorCode.VALIDATION_ERROR);
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
-    const branchId = req.headers['x-branch-id'] as string || req.context?.branch_id;
+    const tenantId = resolveTenantId(req);
+    const branchId = resolveBranchId(req);
 
     if (!tenantId || !branchId) {
       throw new AppError('Missing tenant or branch context.', 400, ErrorCode.BAD_REQUEST);
@@ -106,8 +107,8 @@ export async function getReconciliation(req: any, res: Response, next: any): Pro
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
-    const branchId = req.headers['x-branch-id'] as string || req.context?.branch_id;
+    const tenantId = resolveTenantId(req);
+    const branchId = resolveBranchId(req);
 
     if (!tenantId || !branchId) {
       throw new AppError('Missing tenant or branch context.', 400, ErrorCode.BAD_REQUEST);
@@ -139,8 +140,8 @@ export async function aggregateBill(req: any, res: Response, next: any): Promise
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
-    const branchId = req.headers['x-branch-id'] as string || req.context?.branch_id;
+    const tenantId = resolveTenantId(req);
+    const branchId = resolveBranchId(req);
 
     if (!tenantId || !branchId) {
       throw new AppError('Missing tenant or branch context.', 400, ErrorCode.BAD_REQUEST);
@@ -172,7 +173,7 @@ export async function aggregateBill(req: any, res: Response, next: any): Promise
 export async function getBillDetails(req: any, res: Response, next: any): Promise<void> {
   try {
     const { id } = req.params;
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
 
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
@@ -202,8 +203,8 @@ export async function createIntent(req: any, res: Response, next: any): Promise<
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
-    const branchId = req.headers['x-branch-id'] as string || req.context?.branch_id;
+    const tenantId = resolveTenantId(req);
+    const branchId = resolveBranchId(req);
 
     if (!tenantId || !branchId) {
       throw new AppError('Missing tenant or branch context.', 400, ErrorCode.BAD_REQUEST);
@@ -238,7 +239,7 @@ export async function settleIntent(req: any, res: Response, next: any): Promise<
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -271,7 +272,7 @@ export async function settleBill(req: any, res: Response, next: any): Promise<vo
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -307,7 +308,7 @@ export async function voidBill(req: any, res: Response, next: any): Promise<void
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }
@@ -340,7 +341,7 @@ export async function executeRefund(req: any, res: Response, next: any): Promise
       throw new AppError('Validation failed', 400, ErrorCode.VALIDATION_ERROR, true, parsed.error.format());
     }
 
-    const tenantId = req.headers['x-tenant-id'] as string || req.context?.tenant_id;
+    const tenantId = resolveTenantId(req);
     if (!tenantId) {
       throw new AppError('Missing tenant context.', 400, ErrorCode.BAD_REQUEST);
     }

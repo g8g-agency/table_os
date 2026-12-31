@@ -122,7 +122,7 @@ function AuthGate({ children }) {
   useEffect(() => {
     const checkHealth = async () => {
       try {
-        const { resolveApiBaseUrl } = await import('./lib/apiClient.js')
+        const { resolveApiBaseUrl } = await import('./lib/resolveApiBaseUrl.js')
         const url = resolveApiBaseUrl()
         const res = await fetch(`${url}/health`, { signal: AbortSignal.timeout(10000) })
         if (res.ok) {

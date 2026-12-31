@@ -6,6 +6,7 @@ import { logger } from '../../shared/utils/logger';
 import { RuntimeAuthService } from '../auth/services/runtime-auth.service';
 import { validateSessionToken } from '../tables/qr/qr.service';
 import { validateAccessToken } from '../auth/services/auth.service';
+import { supabaseAdmin } from '../../config/supabase';
 import { logTransportAudit } from './transport-audit.repository';
 import type { ConnectionIdentity, EventEnvelope } from './transport.contracts';
 
@@ -83,6 +84,17 @@ export class WebSocketManager {
             : undefined;
           const resolvedBranchId = validation.branch_ids?.[0] || urlBranchId;
           if (validation.valid && validation.tenant_id && resolvedBranchId) {
+            if (!validation.branch_ids?.includes(resolvedBranchId)) {
+              const { data: branchRow } = await supabaseAdmin
+                .from('branches')
+                .select('id')
+                .eq('id', resolvedBranchId)
+                .eq('tenant_id', validation.tenant_id)
+                .maybeSingle();
+              if (!branchRow) {
+                throw new Error('Branch does not belong to authenticated tenant');
+              }
+            }
             identity = {
               tenant_id: validation.tenant_id,
               branch_id: resolvedBranchId,
@@ -156,6 +168,10 @@ export class WebSocketManager {
     });
 
     // 4. Frame Listeners
+    ws.on('error', (err) => {
+      logger.warn({ err: err.message, identity }, '[Transport] Socket error');
+    });
+
     ws.on('pong', () => {
       (ws as any).isAlive = true;
     });
@@ -246,13 +262,25 @@ export class WebSocketManager {
     let sent = 0;
     let skipped = 0;
 
+    const payloadSessionId = payload?.session_id || payload?.guest_session_id;
     channel.forEach((ws) => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(rawMsg);
-        sent++;
-      } else {
+      if (ws.readyState !== WebSocket.OPEN) {
         skipped++;
+        return;
       }
+      const wsId: ConnectionIdentity | undefined = (ws as any).identity;
+      // Do not broadcast other tables'/staff events to anonymous QR customer sockets.
+      const isQrSocket = Boolean(wsId && !wsId.user_id && wsId.session_id);
+      if (isQrSocket && wsId!.session_id !== payloadSessionId) {
+        skipped++;
+        return;
+      }
+      ws.send(rawMsg, (sendErr) => {
+        if (sendErr) {
+          logger.warn({ err: sendErr.message, connectionId: wsId?.connection_id }, '[Transport] Send error');
+        }
+      });
+      sent++;
     });
 
     logger.info({ branchId, eventType, sent, skipped }, '[Transport] Broadcast dispatched');

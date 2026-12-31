@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { useCartStore, useSessionStore } from '../../../store/index'
+import { useCartStore } from '../../../store/index'
 import { fetchPublicApi } from '../../../lib/apiClient'
 import { getQrSession, getCustomerSession } from '../utils/qrSession'
+import { getTableNum } from '../utils/tableNum'
 import { useCartRecommendations } from '../hooks/useCartRecommendations'
 import { CustomerRecommendationService } from '../services/CustomerRecommendationService'
 import { CustomerRecommendationSection } from '../components/CustomerRecommendationSection'
@@ -91,23 +91,6 @@ export default function Cart() {
     return () => { isMounted = false }
   }, [cartDependency])
 
-  const resolveTableNum = () => {
-    const store = useSessionStore.getState()
-    const fromStore = store.table_num || store.tableNum || store.currentTable
-    if (fromStore && fromStore !== 'undefined' && fromStore !== 'null') return fromStore
-
-    const fromUrl = new URLSearchParams(window.location.search).get('table')
-    if (fromUrl) return fromUrl
-
-    const fromLocal = localStorage.getItem('tableNum') || localStorage.getItem('table_num')
-    if (fromLocal && fromLocal !== 'undefined' && fromLocal !== 'null') return fromLocal
-
-    const fromSession = sessionStorage.getItem('tableNum') || sessionStorage.getItem('table_num')
-    if (fromSession && fromSession !== 'undefined' && fromSession !== 'null') return fromSession
-
-    return 'T03'
-  }
-
   const handlePlaceOrder = async () => {
     if (cartItems.length === 0 || isPlacing) return
     setIsPlacing(true)
@@ -116,7 +99,7 @@ export default function Cart() {
     try {
       const qrContext = getQrSession()
       const { sessionToken, tenantId } = qrContext
-      const resolvedTableNum = resolveTableNum()
+      const resolvedTableNum = getTableNum()
       const guestSession = getCustomerSession(tenantId)
 
       const qrToken = sessionToken || ''
@@ -235,7 +218,7 @@ export default function Cart() {
           <h2 style={{ fontWeight: 800, fontSize: 16, color: '#1A1C1E', margin: 0, lineHeight: 1.2 }}>Your Order</h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
             <span className="material-symbols-outlined" style={{ fontSize: 12, color: '#E31E24' }}>restaurant</span>
-            <span style={{ fontSize: 12, color: '#6C757D', fontWeight: 600 }}>Table {resolveTableNum()}</span>
+            <span style={{ fontSize: 12, color: '#6C757D', fontWeight: 600 }}>Table {getTableNum()}</span>
           </div>
         </div>
       </div>

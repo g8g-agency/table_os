@@ -82,8 +82,7 @@ export function createApp(): express.Application {
         requestOrigin.startsWith('http://localhost:') ||
         requestOrigin.startsWith('http://127.0.0.1:') ||
         requestOrigin.startsWith('http://192.168.') ||
-        requestOrigin.startsWith('http://10.') ||
-        requestOrigin.startsWith('http://30.')
+        requestOrigin.startsWith('http://10.')
       ) {
         return callback(null, true);
       }
@@ -280,7 +279,7 @@ export function createApp(): express.Application {
 
   // ─── Infrastructure/Hardening API ──────────────────────────
   app.use('/api/v1/infrastructure', infrastructureRouter);
-  if (process.env.NODE_ENV !== 'production') {
+  if (env.NODE_ENV !== 'production') {
     app.use('/api/v1/infrastructure/chaos', chaosRouter);
   }
 
@@ -309,7 +308,7 @@ export function createApp(): express.Application {
   app.use('/api/v1/context', contextRouter);
 
   // ─── Dev API & Broadcast (non-prod only) ──────────────────────
-  if (process.env.NODE_ENV !== 'production') {
+  if (env.NODE_ENV !== 'production') {
     const { devRouter } = require('./modules/infrastructure/dev.controller');
     app.use('/api/v1/dev', devRouter);
     app.use('/api/v1/dev/broadcast', devBroadcastRouter);

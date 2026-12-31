@@ -43,23 +43,23 @@ export const errorMiddleware = (
       scope.setTag("service", "backend");
 
       const anyReq = req as any;
-      const tenantId = (req.headers['x-tenant-id'] as string) || anyReq.tenantId || anyReq.tenant?.id;
-      const branchId = (req.headers['x-branch-id'] as string) || anyReq.branchId || anyReq.branch?.id;
+      const tenantId = anyReq.context?.tenantId || anyReq.qrSession?.tenantId || anyReq.tenantId;
+      const branchId = anyReq.context?.branchIds?.[0] || anyReq.qrSession?.branchId || anyReq.branchId;
       const requestId = (req.headers['x-request-id'] as string) || req.id;
-      const qrSessionId = req.headers['x-qr-session-token'] as string;
-      
-      const user = anyReq.user || anyReq.staff || anyReq.auth;
-      const userId = user?.id || user?.sub || user?.userId;
+      const hasQrSession = Boolean(req.headers['x-qr-session-token']);
+
+      const user = anyReq.context || anyReq.user || anyReq.staff || anyReq.auth;
+      const userId = user?.userId || user?.id || user?.sub;
       const userRole = user?.role || user?.user_role;
       const staffId = user?.staff_id || (userRole ? userId : undefined);
-      const staffName = user?.name || user?.username || user?.full_name;
-      
+      const staffName = user?.full_name || user?.name || user?.username;
+
       const orderId = anyReq.params?.orderId || anyReq.body?.orderId || anyReq.body?.order_id;
       const tableId = anyReq.params?.tableId || anyReq.body?.tableId || anyReq.body?.table_id;
 
       let authType = 'Unauthenticated';
-      if (qrSessionId) authType = 'QR';
-      else if (userRole === 'admin' || userRole === 'superadmin') authType = 'Admin';
+      if (hasQrSession) authType = 'QR';
+      else if (userRole === 'RESTAURANT_ADMIN' || userRole === 'SUPER_ADMIN') authType = 'Admin';
       else if (staffId || userId) authType = 'Staff';
 
       if (tenantId) scope.setTag('tenant_id', String(tenantId));
@@ -85,12 +85,12 @@ export const errorMiddleware = (
         scope.setContext('Authentication', { user_id: userId, role: userRole, auth_type: authType });
       }
 
-      if (orderId || tableId || qrSessionId) {
-        scope.setContext('Order', { order_id: orderId, table_id: tableId, qr_session_id: qrSessionId });
+      if (orderId || tableId || hasQrSession) {
+        scope.setContext('Order', { order_id: orderId, table_id: tableId, has_qr_session: hasQrSession });
       }
 
       if (userId) {
-        Sentry.setUser({ id: userId, username: staffName ?? undefined });
+        scope.setUser({ id: userId, username: staffName ?? undefined });
       }
 
       Sentry.captureException(err);
